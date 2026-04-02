@@ -1,0 +1,64 @@
+# Claude Code local settings
+.claude/
+
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build output
+dist/
+dist-ssr/
+build/
+
+# Environment variables — never commit secrets
+.env
+.env.local
+.env.*.local
+.env.production
+.env.development
+
+# Bun
+bun.lockb
+
+# TypeScript build cache
+*.tsbuildinfo
+
+# Vite
+vite.config.ts.timestamp-*
+
+# OS files
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Editor / IDE
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+*.swp
+.vim/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+bun-error.log*
+
+# Testing
+coverage/
+.nyc_output/
+
+# Temp files
+tmp/
+temp/
+*.tmp
