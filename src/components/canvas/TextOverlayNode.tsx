@@ -25,13 +25,13 @@ export default function TextOverlayNode({
 }: Props) {
   const groupRef = useRef<Konva.Group>(null)
   const textRef = useRef<Konva.Text>(null)
+  const rectRef = useRef<Konva.Rect>(null)
   const [textHeight, setTextHeight] = useState(0)
 
   const x = overlay.x * canvasWidth
   const y = overlay.y * canvasHeight
   const width = overlay.width * canvasWidth
   const fontSize = (overlay.fontSize * canvasWidth) / 1080
-  // Scale background padding proportionally from the 1080px reference
   const padding = ((overlay.backgroundPadding ?? 8) * canvasWidth) / 1080
 
   // Read actual rendered text height after every render for background rect sizing
@@ -49,17 +49,44 @@ export default function TextOverlayNode({
     })
   }
 
+  /**
+   * Called on every transformer drag tick. Instead of letting Konva scale the
+   * group (which stretches the text), we read the accumulated scaleX, apply it
+   * directly to the text node's width, then reset the scale to 1. This makes
+   * the text reflow at the new width with no distortion.
+   */
+  function handleTransform() {
+    const group = groupRef.current
+    const text = textRef.current
+    if (!group || !text) return
+
+    const scaleX = group.scaleX()
+    const newWidth = Math.max(40, text.width() * scaleX)
+
+    text.width(newWidth)
+    group.scaleX(1)
+    group.scaleY(1)
+
+    // Keep background rect in sync during the drag
+    const rect = rectRef.current
+    if (rect) {
+      rect.width(newWidth + padding * 2)
+      rect.height(text.height() + padding * 2)
+    }
+
+    group.getLayer()?.batchDraw()
+  }
+
+  /** Commit the final width to the store once the drag is released. */
   function handleTransformEnd() {
     const node = groupRef.current
     const textNode = textRef.current
     if (!node || !textNode) return
-    const scaleX = node.scaleX()
-    node.scaleX(1)
-    node.scaleY(1)
+    // Scale is already 1 (reset continuously during handleTransform)
     onChange({
       x: node.x() / canvasWidth,
       y: node.y() / canvasHeight,
-      width: (textNode.width() * scaleX) / canvasWidth,
+      width: textNode.width() / canvasWidth,
       rotation: node.rotation(),
     })
   }
@@ -75,12 +102,14 @@ export default function TextOverlayNode({
       onClick={onSelect}
       onTap={onSelect}
       onDragEnd={handleDragEnd}
+      onTransform={handleTransform}
       onTransformEnd={handleTransformEnd}
       onDblClick={() => groupRef.current && onDblClick(groupRef.current)}
       onDblTap={() => groupRef.current && onDblClick(groupRef.current)}
     >
       {overlay.backgroundColor && textHeight > 0 && (
         <Rect
+          ref={rectRef}
           x={-padding}
           y={-padding}
           width={width + padding * 2}
