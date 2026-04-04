@@ -268,11 +268,77 @@ These are items not built yet, in rough priority order:
 
 7. **Mobile touch support** — the canvas editor works on touch (Konva has touch events) but the floating textarea and layout are not optimised for small screens.
 
-8. **Background colour option** — currently only image backgrounds are supported. A solid or gradient background without an image upload would be useful.
+8. **Solid/gradient background option** — only image backgrounds are supported. A solid colour or gradient background without an image would be useful.
 
 ---
 
-## 8. How to Resume Development
+## 8. Session 2 — Bug Fixes and New Features
+
+This section records everything changed after the initial build.
+
+### 8.1 — Bug fix: text overlap during inline editing (Issue A)
+
+**Problem:** Double-clicking a text overlay to edit showed the floating `<textarea>` on top of the Konva Text node, causing visible overlap.
+
+**Fix:** Added `isEditing` prop to `TextOverlayNode`. When `isEditing` is `true` (i.e. `overlay.id === editingId` in `CanvasStage`), the Konva `<Text>` node renders with `visible={false}`. The textarea appears at exactly the same position, so only one of them is ever visible at a time.
+
+### 8.2 — Bug fix: transformer selection handles appear in exports (Issue B)
+
+**Problem:** If a text overlay was selected at the time the user clicked Export ZIP, the transformer bounding box and resize handles were baked into the exported PNG.
+
+**Fix:** In `exportActiveSlide()` (`useKonvaExport.ts`), immediately before calling `stage.toDataURL()`, find all Transformer nodes with `stage.find('Transformer')`, set each to `visible(false)`, take the snapshot, then restore to `visible(true)`. Since `toDataURL` renders from the current scene graph state, the transformers are excluded.
+
+### 8.3 — New feature: text background colour (Issue C)
+
+**What was added:**
+- `backgroundColor: string` and `backgroundPadding: number` fields added to the `TextOverlay` type (`types/index.ts`). Empty string means no background.
+- Store default overlay includes `backgroundColor: ''` and `backgroundPadding: 8`.
+- `TextOverlayNode` refactored from a standalone `<Text>` to a `<Group>` containing an optional `<Rect>` (background) + `<Text>`. The Group holds the `id` so `TransformerNode.findOne('#id')` still works.
+- A `useEffect` (no dep array) reads `textRef.current.height()` after every render to keep a `textHeight` state, which is used to size the background Rect.
+- The offscreen export (`exportOffscreenSlide`) also draws a `Konva.Rect` behind each text node when `backgroundColor` is set, using `textNode.height()` for sizing.
+- `TextToolbar` gained a **Text BG** section with: a clear/none button (✕), brand colour swatches, and a custom colour picker — mirroring the existing text colour section layout.
+
+**Architecture note:** The background Rect uses `listening={false}` so it does not intercept pointer events. The padding (`backgroundPadding`) is stored in px at 1080px scale and scaled proportionally at render time, matching the font size convention.
+
+### 8.4 — Bug fix: `crypto.randomUUID` unavailable on HTTP/LAN
+
+**Problem:** `crypto.randomUUID()` is only available in secure contexts (HTTPS or `localhost`). When accessing the app via a LAN IP over plain HTTP (e.g. `http://192.168.1.x:3000`), the call throws at store initialisation time and crashes the app before React mounts, producing a blank page.
+
+**Fix:** `uid.ts` now checks `typeof crypto.randomUUID === 'function'` before calling it, and falls back to a standard `Math.random`-based UUID v4 implementation:
+
+```typescript
+export function uid(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0
+    const v = c === 'x' ? r : (r & 0x3) | 0x8
+    return v.toString(16)
+  })
+}
+```
+
+### 8.5 — Bug fix: text box resize warps text
+
+**Problem:** Dragging the transformer resize handles scaled the Konva `Group`, which visually stretched/compressed the text inside instead of reflowing it at a new width.
+
+**Root cause:** Konva's transformer works by applying a `scaleX`/`scaleY` to the target node. When the target is a Group containing a Text node, the entire Group (including text) is scaled, producing visual distortion during drag.
+
+**Fix:** Added an `onTransform` handler to `TextOverlayNode` that fires on every drag tick:
+1. Reads the Group's accumulated `scaleX`
+2. Applies it directly to the Text node's `width`: `text.width(text.width() * scaleX)`
+3. Resets the Group's scale back to `1`
+4. Updates the background Rect's dimensions imperatively via `rectRef`
+5. Calls `group.getLayer()?.batchDraw()` to flush the canvas
+
+`onTransformEnd` is simplified to just commit `textNode.width() / canvasWidth` to the store — the scale is already 1 by that point.
+
+This means the transformer never actually scales the text; it only measures the drag delta, which is immediately converted into a width change on the Text node.
+
+---
+
+## 9. How to Resume Development
 
 ```bash
 cd /home/shc/caroselMaker
@@ -284,4 +350,6 @@ docker compose up -d --build   # deploy via Docker at http://localhost:3000
 - Package manager: **Bun** (npm is not available on this machine)
 - Do NOT rename `postcss.config.js` or `tailwind.config.js` to `.ts` — ts-node is not installed
 - `vite.config.ts` can stay as TypeScript (Vite handles it via esbuild)
-- When adding new text overlay props, update `types/index.ts` first, then the store, then the canvas component, then the toolbar
+- When adding new text overlay props, update `types/index.ts` first, then the store defaults, then the canvas component, then the toolbar
+- The app is accessed over plain HTTP on a LAN IP — always test with `http://192.168.1.x:3000`, not just `localhost`
+- `TextOverlayNode` uses a `<Group>` wrapping `<Rect>` + `<Text>`. The Group holds the Konva `id` for transformer selection. The Rect ref (`rectRef`) must be kept in sync imperatively during `onTransform` — do not rely on React re-renders for real-time resize feedback
