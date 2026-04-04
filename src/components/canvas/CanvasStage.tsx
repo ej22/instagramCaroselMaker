@@ -47,7 +47,7 @@ const CanvasStage = forwardRef<CanvasStageHandle, Props>(({ slideId, containerWi
 
   if (!slide) return null
 
-  function handleDblClick(node: Konva.Text, overlayId: string) {
+  function handleDblClick(node: Konva.Node, overlayId: string) {
     const overlay = slide!.overlays.find((o) => o.id === overlayId)
     if (!overlay) return
 
@@ -147,6 +147,7 @@ const CanvasStage = forwardRef<CanvasStageHandle, Props>(({ slideId, containerWi
               canvasWidth={canvasWidth}
               canvasHeight={canvasHeight}
               isSelected={overlay.id === selectedOverlayId}
+              isEditing={overlay.id === editingId}
               onSelect={() => setSelectedOverlay(overlay.id)}
               onChange={(patch) => updateOverlay(slide.id, overlay.id, patch)}
               onDblClick={(node) => handleDblClick(node, overlay.id)}

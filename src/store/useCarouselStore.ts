@@ -78,6 +78,8 @@ export const useCarouselStore = create<CarouselState>((set, get) => ({
       align: 'left',
       width: 0.8,
       rotation: 0,
+      backgroundColor: '',
+      backgroundPadding: 8,
       ...partial,
     }
     set((state) => ({

@@ -20,6 +20,10 @@ export interface TextOverlay {
   /** Normalized 0–1 text box width */
   width: number
   rotation: number
+  /** CSS colour string for text background box, empty string = no background */
+  backgroundColor: string
+  /** Padding in px at 1080px canvas width applied around the background box */
+  backgroundPadding: number
 }
 
 export interface Slide {

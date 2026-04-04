@@ -117,7 +117,7 @@ export default function TextToolbar() {
         ))}
       </div>
 
-      {/* Brand colors */}
+      {/* Text color */}
       <div className="flex items-center gap-1">
         {brandColors.map((c) => (
           <button
@@ -128,13 +128,49 @@ export default function TextToolbar() {
             className={`w-6 h-6 rounded-full border-2 transition-all ${overlay.fill === c.hex ? 'border-white scale-110' : 'border-slate-600 hover:border-slate-400'}`}
           />
         ))}
-        {/* Custom color picker */}
-        <label title="Custom color" className="relative w-6 h-6 rounded-full border-2 border-dashed border-slate-600 hover:border-slate-400 cursor-pointer flex items-center justify-center overflow-hidden">
+        {/* Custom text color picker */}
+        <label title="Custom text color" className="relative w-6 h-6 rounded-full border-2 border-dashed border-slate-600 hover:border-slate-400 cursor-pointer flex items-center justify-center overflow-hidden">
           <span className="text-slate-400 text-xs">+</span>
           <input
             type="color"
             value={overlay.fill}
             onChange={(e) => patch({ fill: e.target.value })}
+            className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+          />
+        </label>
+      </div>
+
+      {/* Text background color */}
+      <div className="flex items-center gap-1 border-l border-slate-700 pl-2">
+        <span className="text-slate-400 text-xs whitespace-nowrap">Text BG</span>
+        {/* None / clear button */}
+        <button
+          title="No background"
+          onClick={() => patch({ backgroundColor: '' })}
+          className={`w-6 h-6 rounded-full border-2 transition-all flex items-center justify-center ${!overlay.backgroundColor ? 'border-white bg-slate-600' : 'border-slate-600 bg-slate-800 hover:border-slate-400'}`}
+        >
+          <svg className="w-3 h-3 text-slate-300" viewBox="0 0 12 12" fill="none">
+            <line x1="2" y1="2" x2="10" y2="10" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round"/>
+            <line x1="10" y1="2" x2="2" y2="10" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round"/>
+          </svg>
+        </button>
+        {/* Brand color swatches */}
+        {brandColors.map((c) => (
+          <button
+            key={c.id}
+            title={c.label}
+            onClick={() => patch({ backgroundColor: c.hex })}
+            style={{ backgroundColor: c.hex }}
+            className={`w-6 h-6 rounded-full border-2 transition-all ${overlay.backgroundColor === c.hex ? 'border-white scale-110' : 'border-slate-600 hover:border-slate-400'}`}
+          />
+        ))}
+        {/* Custom background color picker */}
+        <label title="Custom background color" className="relative w-6 h-6 rounded-full border-2 border-dashed border-slate-600 hover:border-slate-400 cursor-pointer flex items-center justify-center overflow-hidden">
+          <span className="text-slate-400 text-xs">+</span>
+          <input
+            type="color"
+            value={overlay.backgroundColor || '#ffffff'}
+            onChange={(e) => patch({ backgroundColor: e.target.value })}
             className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
           />
         </label>
